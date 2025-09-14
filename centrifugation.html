@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microfluidic Blood Centrifuge - Interactive Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .hero-section {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: radial-gradient(circle at center, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+        }
+
+        .hero-content {
+            text-align: center;
+            z-index: 10;
+            max-width: 800px;
+            padding: 2rem;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 8vw, 8rem);
+            font-weight: 900;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6, #06d6a0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+            animation: titleFloat 6s ease-in-out infinite;
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            opacity: 0.8;
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease-out 0.5s both;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border: none;
+            padding: 1.5rem 3rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .start-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(59, 130, 246, 0.5);
+        }
+
+        .floating-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+
+        .step-container {
+            min-height: 100vh;
+            padding: 4rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1s ease;
+        }
+
+        .step-container.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .step-content {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .step-text {
+            space-y: 2rem;
+        }
+
+        .step-number {
+            font-size: 4rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #06d6a0, #3b82f6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            animation: numberPulse 3s ease-in-out infinite;
+        }
+
+        .step-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .step-description {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            opacity: 0.9;
+            animation: slideInLeft 1s ease-out 0.2s both;
+        }
+
+        .step-visual {
+            position: relative;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Microfluidic Device Animation */
+        .device {
+            width: 300px;
+            height: 200px;
+            background: linear-gradient(135deg, #1f2937, #374151);
+            border-radius: 20px;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: deviceGlow 4s ease-in-out infinite;
+        }
+
+        .capillary-holes {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 20px;
+        }
+
+        .hole {
+            width: 20px;
+            height: 20px;
+            background: #000;
+            border-radius: 50%;
+            position: relative;
+            animation: holeGlow 2s ease-in-out infinite alternate;
+        }
+
+        .capillary {
+            position: absolute;
+            width: 4px;
+            height: 80px;
+            background: linear-gradient(to bottom, transparent, #ef4444, #dc2626);
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            animation: insertCapillary 2s ease-out forwards;
+        }
+
+        .loading-port {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #3b82f6, #1d4ed8);
+            border-radius: 50%;
+            animation: portPulse 3s ease-in-out infinite;
+        }
+
+        .blood-drop {
+            position: absolute;
+            width: 10px;
+            height: 15px;
+            background: linear-gradient(to bottom, #dc2626, #991b1b);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            animation: dropFall 3s ease-in forwards;
+        }
+
+        .handles {
+            position: absolute;
+            width: 500px;
+            height: 300px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .handle {
+            position: absolute;
+            width: 60px;
+            height: 20px;
+            background: linear-gradient(135deg, #6b7280, #9ca3af);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .handle.left {
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: handleFloat 3s ease-in-out infinite;
+        }
+
+        .handle.right {
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: handleFloat 3s ease-in-out infinite 1.5s;
+        }
+
+        .thread {
+            position: absolute;
+            height: 2px;
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            top: 50%;
+            left: 60px;
+            right: 60px;
+            animation: threadWind 4s ease-in-out infinite;
+        }
+
+        .spinning-device {
+            animation: spin 0.1s linear infinite;
+        }
+
+        .phone {
+            width: 200px;
+            height: 400px;
+            background: linear-gradient(135deg, #111827, #1f2937);
+            border-radius: 25px;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: phoneFloat 4s ease-in-out infinite;
+        }
+
+        .phone-screen {
+            width: 180px;
+            height: 320px;
+            background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+            border-radius: 15px;
+            position: absolute;
+            top: 40px;
+            left: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 600;
+            animation: screenGlow 3s ease-in-out infinite;
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #06d6a0);
+            transition: width 0.3s ease;
+            z-index: 1000;
+        }
+
+        .navigation {
+            position: fixed;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+        }
+
+        .nav-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 1rem 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-dot.active {
+            background: #3b82f6;
+            transform: scale(1.5);
+        }
+
+        /* Keyframe Animations */
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) translateX(-50px) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100px) translateX(50px) rotate(360deg); opacity: 0; }
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes numberPulse {
+            0%, 100% { transform: scale(1); filter: hue-rotate(0deg); }
+            50% { transform: scale(1.1); filter: hue-rotate(90deg); }
+        }
+
+        @keyframes deviceGlow {
+            0%, 100% { box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
+            50% { box-shadow: 0 20px 60px rgba(59, 130, 246, 0.3); }
+        }
+
+        @keyframes holeGlow {
+            0% { box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.5); }
+            100% { box-shadow: inset 0 0 20px rgba(59, 130, 246, 1); }
+        }
+
+        @keyframes insertCapillary {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-50px); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        @keyframes portPulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.2); }
+        }
+
+        @keyframes dropFall {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            50% { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-50%) translateY(100px); }
+        }
+
+        @keyframes handleFloat {
+            0%, 100% { transform: translateY(-50%) translateX(0); }
+            50% { transform: translateY(-50%) translateX(10px); }
+        }
+
+        @keyframes threadWind {
+            0% { transform: scaleX(1) scaleY(1); }
+            25% { transform: scaleX(0.8) scaleY(3); }
+            50% { transform: scaleX(0.6) scaleY(5); }
+            75% { transform: scaleX(0.8) scaleY(3); }
+            100% { transform: scaleX(1) scaleY(1); }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes phoneFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes screenGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.8); }
+        }
+
+        @media (max-width: 768px) {
+            .step-content {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+                text-align: center;
+            }
+            
+            .hero-title {
+                font-size: 3rem;
+            }
+            
+            .step-visual {
+                height: 300px;
+            }
+            
+            .device {
+                width: 250px;
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <div class="navigation" id="navigation">
+        <!-- Navigation dots will be generated by JavaScript -->
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero-section" id="hero">
+        <div class="floating-particles" id="particles"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">Microfluidic Blood Centrifuge</h1>
+            <p class="hero-subtitle">Revolutionary point-of-care diagnostic technology</p>
+            <button class="start-button" onclick="startDemo()">Begin Interactive Demo</button>
+        </div>
+    </section>
+
+    <!-- Step 1: Insert Capillaries -->
+    <section class="step-container" id="step1">
+        <div class="step-content">
+            <div class="step-text">
+                <div class="step-number">01</div>
+                <h2 class="step-title">Insert Capillaries</h2>
+                <p class="step-description">Carefully place the blood capillary tubes into the designated holes in the PDMS chip. Ensure they are securely positioned before proceeding.</p>
+            </div>
+            <div class="step-visual">
+                <div class="device">
+                    <div class="capillary-holes">
+                        <div class="hole">
+                            <div class="capillary"></div>
+                        </div>
+                        <div class="hole" style="animation-delay: 0.5s;">
+                            <div class="capillary" style="animation-delay: 0.5s;"></div>
+                        </div>
+                        <div class="hole" style="animation-delay: 1s;">
+                            <div class="capillary" style="animation-delay: 1s;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 2: Load Blood Sample -->
+    <section class="step-container" id="step2">
+        <div class="step-content">
+            <div class="step-visual">
+                <div class="device">
+                    <div class="loading-port">
+                        <div class="blood-drop"></div>
+                    </div>
+                    <div class="capillary-holes">
+                        <div class="hole"><div class="capillary"></div></div>
+                        <div class="hole"><div class="capillary"></div></div>
+                        <div class="hole"><div class="capillary"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="step-text">
+                <div class="step-number">02</div>
+                <h2 class="step-title">Load Blood Sample</h2>
+                <p class="step-description">Using a pipette or dropper, load the blood sample into the center circular loading port of the PDMS chip.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 3: Hold Handles -->
+    <section class="step-container" id="step3">
+        <div class="step-content">
+            <div class="step-text">
+                <div class="step-number">03</div>
+                <h2 class="step-title">Hold the Handles</h2>
+                <p class="step-description">Grip both handles attached to the threads firmly in your two hands, one handle in each hand.</p>
+            </div>
+            <div class="step-visual">
+                <div class="handles">
+                    <div class="handle left"></div>
+                    <div class="thread"></div>
+                    <div class="device" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 120px;">
+                        <div class="capillary-holes">
+                            <div class="hole"><div class="capillary"></div></div>
+                            <div class="hole"><div class="capillary"></div></div>
+                        </div>
+                    </div>
+                    <div class="handle right"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 4: Wind Threads -->
+    <section class="step-container" id="step4">
+        <div class="step-content">
+            <div class="step-visual">
+                <div class="handles">
+                    <div class="handle left" style="animation: handleFloat 1s ease-in-out infinite;"></div>
+                    <div class="thread" style="animation: threadWind 2s ease-in-out infinite;"></div>
+                    <div class="device" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 120px;">
+                        <div class="capillary-holes">
+                            <div class="hole"><div class="capillary"></div></div>
+                            <div class="hole"><div class="capillary"></div></div>
+                        </div>
+                    </div>
+                    <div class="handle right" style="animation: handleFloat 1s ease-in-out infinite reverse;"></div>
+                </div>
+            </div>
+            <div class="step-text">
+                <div class="step-number">04</div>
+                <h2 class="step-title">Wind the Threads</h2>
+                <p class="step-description">Rotate the threads uniformly either clockwise or anticlockwise for approximately 20 seconds at a steady speed. This action loads the thread with tension necessary for centrifuge rotation.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 5: Initiate Spinning -->
+    <section class="step-container" id="step5">
+        <div class="step-content">
+            <div class="step-text">
+                <div class="step-number">05</div>
+                <h2 class="step-title">Initiate Spinning</h2>
+                <p class="step-description">Pull your hands apart horizontally to unwind the thread, then quickly pull them together toward the center. This motion sets the chip spinning.</p>
+            </div>
+            <div class="step-visual">
+                <div class="handles">
+                    <div class="handle left" style="animation: handleFloat 0.5s ease-in-out infinite;"></div>
+                    <div class="thread" style="animation: threadWind 0.3s ease-in-out infinite;"></div>
+                    <div class="device spinning-device" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 120px;">
+                        <div class="capillary-holes">
+                            <div class="hole"><div class="capillary"></div></div>
+                            <div class="hole"><div class="capillary"></div></div>
+                        </div>
+                    </div>
+                    <div class="handle right" style="animation: handleFloat 0.5s ease-in-out infinite reverse;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 6: Maintain Rotation -->
+    <section class="step-container" id="step6">
+        <div class="step-content">
+            <div class="step-visual">
+                <div class="device spinning-device" style="animation-duration: 0.05s;">
+                    <div class="capillary-holes">
+                        <div class="hole"><div class="capillary" style="background: linear-gradient(to bottom, #fbbf24, #ef4444, #7c2d12);"></div></div>
+                        <div class="hole"><div class="capillary" style="background: linear-gradient(to bottom, #fbbf24, #ef4444, #7c2d12);"></div></div>
+                        <div class="hole"><div class="capillary" style="background: linear-gradient(to bottom, #fbbf24, #ef4444, #7c2d12);"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="step-text">
+                <div class="step-number">06</div>
+                <h2 class="step-title">Maintain Rotation</h2>
+                <p class="step-description">Allow the PDMS chip to spin freely for the required time to complete the centrifugation process (typically a few minutes depending on the application).</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 7: Capture and Analyze -->
+    <section class="step-container" id="step7">
+        <div class="step-content">
+            <div class="step-text">
+                <div class="step-number">07</div>
+                <h2 class="step-title">Capture & Analyze</h2>
+                <p class="step-description">Once centrifugation is complete, take a clear photograph of the blood-filled capillaries. Upload this image to the integrated mobile app for automated AI/ML-based diagnostic analysis of blood diseases like thalassemia and sickle cell anemia.</p>
+            </div>
+            <div class="step-visual">
+                <div style="display: flex; align-items: center; gap: 3rem;">
+                    <div class="device">
+                        <div class="capillary-holes">
+                            <div class="hole"><div class="capillary" style="background: linear-gradient(to bottom, #fbbf24, #ef4444, #7c2d12);"></div></div>
+                            <div class="hole"><div class="capillary" style="background: linear-gradient(to bottom, #fbbf24, #ef4444, #7c2d12);"></div></div>
+                            <div class="hole"><div class="capillary" style="background: linear-gradient(to bottom, #fbbf24, #ef4444, #7c2d12);"></div></div>
+                        </div>
+                    </div>
+                    <div class="phone">
+                        <div class="phone-screen">
+                            <div style="text-align: center;">
+                                <div style="font-size: 2rem; margin-bottom: 1rem;">📱</div>
+                                <div>AI Analysis</div>
+                                <div style="font-size: 0.8rem; margin-top: 0.5rem; opacity: 0.8;">Processing...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let currentStep = 0;
+        const totalSteps = 7;
+        
+        // Generate floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.width = particle.style.height = (Math.random() * 6 + 2) + 'px';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // Generate navigation dots
+        function createNavigation() {
+            const navigation = document.getElementById('navigation');
+            for (let i = 0; i <= totalSteps; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'nav-dot';
+                if (i === 0) dot.classList.add('active');
+                dot.onclick = () => goToStep(i);
+                navigation.appendChild(dot);
+            }
+        }
+        
+        // Update progress bar
+        function updateProgress() {
+            const progress = (currentStep / totalSteps) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            
+            // Update navigation dots
+            const dots = document.querySelectorAll('.nav-dot');
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentStep);
+            });
+        }
+        
+        // Scroll to step
+        function goToStep(step) {
+            currentStep = step;
+            const element = step === 0 ? document.getElementById('hero') : document.getElementById('step' + step);
+            element.scrollIntoView({ behavior: 'smooth' });
+            updateProgress();
+        }
+        
+        // Start demo
+        function startDemo() {
+            goToStep(1);
+        }
+        
+        // Intersection Observer for automatic step detection
+        function setupIntersectionObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        
+                        // Update current step based on visible section
+                        if (entry.target.id === 'hero') {
+                            currentStep = 0;
+                        } else if (entry.target.id.startsWith('step')) {
+                            currentStep = parseInt(entry.target.id.replace('step', ''));
+                        }
+                        updateProgress();
+                    }
+                });
+            }, { threshold: 0.6 });
+            
+            // Observe all sections
+            document.querySelectorAll('section').forEach(section => {
+                observer.observe(section);
+            });
+        }
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                if (currentStep < totalSteps) goToStep(currentStep + 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (currentStep > 0) goToStep(currentStep - 1);
+            }
+        });
+        
+        // Mouse wheel navigation
+        let wheelTimeout;
+        document.addEventListener('wheel', (e) => {
+            clearTimeout(wheelTimeout);
+            wheelTimeout = setTimeout(() => {
+                if (e.deltaY > 0 && currentStep < totalSteps) {
+                    goToStep(currentStep + 1);
+                } else if (e.deltaY < 0 && currentStep > 0) {
+                    goToStep(currentStep - 1);
+                }
+            }, 100);
+        });
+        
+        // Touch navigation for mobile
+        let startY;
+        document.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+        });
+        
+        document.addEventListener('touchend', (e) => {
+            const endY = e.changedTouches[0].clientY;
+            const diff = startY - endY;
+            
+            if (Math.abs(diff) > 50) {
+                if (diff > 0 && currentStep < totalSteps) {
+                    goToStep(currentStep + 1);
+                } else if (diff < 0 && currentStep > 0) {
+                    goToStep(currentStep - 1);
+                }
+            }
+        });
+        
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            createParticles();
+            createNavigation();
+            setupIntersectionObserver();
+            updateProgress();
+        });
+        
+        // Add some interactive elements
+        document.addEventListener('mousemove', (e) => {
+            const cursor = e.clientX / window.innerWidth;
+            const particles = document.querySelectorAll('.particle');
+            particles.forEach((particle, index) => {
+                if (index % 3 === 0) {
+                    particle.style.transform = `translateX(${cursor * 20 - 10}px)`;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
